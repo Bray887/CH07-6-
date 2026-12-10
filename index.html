@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智慧探索：星際啟航與系所未來特展</title>
+
+  <!-- 引入 Google Material Symbols Outlined -->
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0"
+  />
+
+  <style>
+    /* ==========================================
+       1. 全域變數 & 基礎重設 (CSS 變數系統)
+       ========================================== */
+    :root {
+      --bg-space-dark: #030712;
+      --bg-space-mid: #071124;
+      --bg-space-light: #0f2547;
+      --accent-cyan: #38bdf8;
+      --accent-teal: #0d9488;
+      --accent-gold: #fbbf24;
+      --accent-emerald: #10b981;
+      --accent-coral: #f43f5e;
+      --text-bright: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --glass-bg: rgba(15, 23, 42, 0.65);
+      --glass-border: rgba(56, 189, 248, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: radial-gradient(ellipse at bottom, var(--bg-space-light) 0%, var(--bg-space-mid) 50%, var(--bg-space-dark) 100%);
+      color: var(--text-bright);
+      line-height: 1.6;
+    }
+
+    /* ==========================================
+       2. Canvas 全螢幕星空微光粒子背景 (技術一)
+       ========================================== */
+    #starfield-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ==========================================
+       3. 頁面布局與內容區塊
+       ========================================== */
+    .app-container {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 3.5rem;
+    }
+
+    /* 頂部 Header & 任務啟動 SVG 線條生長動畫 (技術四) */
+    .hero-header {
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 0.35rem 1rem;
+      border-radius: 999px;
+      margin-bottom: 1.25rem;
+      text-transform: uppercase;
+    }
+
+    .hero-badge .material-symbols-outlined {
+      font-size: 16px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .hero-title {
+      font-size: clamp(1.8rem, 4.5vw, 2.6rem);
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      background: linear-gradient(135deg, #ffffff 30%, #93c5fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 30px rgba(147, 197, 253, 0.2);
+    }
+
+    /* SVG 任務啟動圓形打勾圖示：線條生長動畫 (技術四) */
+    .success-badge-svg {
+      width: 48px;
+      height: 48px;
+      overflow: visible;
+      flex-shrink: 0;
+    }
+
+    .badge-circle {
+      fill: none;
+      stroke: var(--accent-emerald);
+      stroke-width: 6px;
+      stroke-linecap: round;
+      stroke-dasharray: 264;
+      stroke-dashoffset: 264;
+      transform: rotate(-90deg);
+      transform-origin: 50px 50px;
+      animation: drawCircle 0.8s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+    }
+
+    .badge-check {
+      fill: none;
+      stroke: var(--accent-emerald);
+      stroke-width: 6px;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 64;
+      stroke-dashoffset: 64;
+      animation: drawCheck 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.8s forwards;
+    }
+
+    @keyframes drawCircle {
+      to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes drawCheck {
+      to { stroke-dashoffset: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .badge-circle, .badge-check {
+        animation: none !important;
+        stroke-dashoffset: 0 !important;
+      }
+    }
+
+    .hero-desc {
+      max-width: 650px;
+      margin: 0 auto 1.5rem;
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+
+    .action-controls {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .btn-replay {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: linear-gradient(135deg, var(--accent-teal), #0f766e);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 0.6rem 1.4rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 15px rgba(13, 148, 136, 0.3);
+    }
+
+    .btn-replay:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(13, 148, 136, 0.5);
+    }
+
+    .btn-replay:active {
+      transform: translateY(0);
+    }
+
+    /* ==========================================
+       4. CSS 幾何裁切卡片 (技術二) 結合 Inline SVG 極簡線條圖示 (技術一)
+       ========================================== */
+    .cards-section {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+    }
+
+    .interactive-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+      position: relative;
+    }
+
+    .interactive-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 24px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent 50%, rgba(56,189,248,0.2));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .interactive-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 40px -10px rgba(56, 189, 248, 0.25);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    /* 裁切效果：卡片一 - 斜切銳角雙層視差裁切 */
+    .slant-crop-box {
+      position: relative;
+      height: 200px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      clip-path: polygon(0 0, 100% 0, 100% 92%, 0 100%);
+    }
+
+    .slant-crop-inner {
+      width: 100%;
+      height: 100%;
+      clip-path: polygon(0 0, 100% 0, 100% 82%, 0 97%);
+      transition: clip-path 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+      overflow: hidden;
+    }
+
+    .interactive-card:hover .slant-crop-inner {
+      clip-path: polygon(0 0, 100% 0, 100% 90%, 0 90%);
+    }
+
+    /* 裁切效果：卡片二 - 八角鑽石切角 */
+    .octagon-crop-box {
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.15) 0%, transparent 75%);
+      position: relative;
+    }
+
+    .octagon-frame {
+      width: 150px;
+      height: 150px;
+      padding: 3px;
+      background: linear-gradient(135deg, var(--accent-gold), #d97706, #78350f);
+      clip-path: polygon(
+        22% 0%, 78% 0%,
+        100% 22%, 100% 78%,
+        78% 100%, 22% 100%,
+        0% 78%, 0% 22%
+      );
+      transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    .octagon-inner {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      clip-path: polygon(
+        22% 0%, 78% 0%,
+        100% 22%, 100% 78%,
+        78% 100%, 22% 100%,
+        0% 78%, 0% 22%
+      );
+      background: #0f172a;
+    }
+
+    .interactive-card:hover .octagon-frame,
+    .interactive-card:hover .octagon-inner {
+      clip-path: polygon(
+        50% 0%, 96% 25%,
+        96% 75%, 50% 100%,
+        4% 75%, 4% 25%,
+        4% 25%, 50% 0%
+      );
+    }
+
+    /* 裁切效果：卡片三 - 星際透視幾何斜切 */
+    .poly-crop-box {
+      position: relative;
+      height: 200px;
+      background: linear-gradient(225deg, #ec4899, #f43f5e);
+      clip-path: polygon(0 12%, 100% 0, 100% 100%, 0 88%);
+    }
+
+    .poly-crop-inner {
+      width: 100%;
+      height: 100%;
+      clip-path: polygon(0 16%, 100% 4%, 100% 96%, 0 84%);
+      transition: clip-path 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+      overflow: hidden;
+    }
+
+    .interactive-card:hover .poly-crop-inner {
+      clip-path: polygon(0 4%, 100% 4%, 100% 96%, 0 96%);
+    }
+
+    /* 圖片共用 */
+    .card-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.6s ease;
+    }
+
+    .interactive-card:hover .card-img {
+      transform: scale(1.08);
+    }
+
+    /* 卡片內容區 */
+    .card-content {
+      padding: 1.5rem 1.75rem 2rem;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+    }
+
+    /* 結合極簡線條 SVG 圖示 (技術一) */
+    .icon-wrapper {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+      transition: all 0.3s ease;
+      color: var(--accent-cyan);
+    }
+
+    .card-icon {
+      width: 28px;
+      height: 28px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .card-icon .accent-stroke {
+      stroke: var(--accent-gold);
+      transition: stroke 0.3s ease;
+    }
+
+    /* 懸停變化 */
+    .interactive-card:hover .icon-wrapper {
+      background: var(--accent-cyan);
+      color: var(--bg-space-dark);
+      transform: scale(1.05);
+    }
+
+    .interactive-card:hover .card-icon .accent-stroke {
+      stroke: #ffffff;
+    }
+
+    .card-topic {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--accent-cyan);
+      margin-bottom: 0.4rem;
+      text-transform: uppercase;
+    }
+
+    .card-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      color: #ffffff;
+    }
+
+    .card-text {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .card-tags {
+      margin-top: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+    }
+
+    /* ==========================================
+       5. 系所聯絡資訊列 (技術三 - Material Symbols)
+       ========================================== */
+    .dept-footer-bar {
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 1.5rem 2rem;
+      margin-top: auto;
+      box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    .footer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .footer-identity {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .footer-identity .material-symbols-outlined {
+      color: var(--accent-cyan);
+      font-size: 24px;
+    }
+
+    .footer-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-info {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.1);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    .badge-info .material-symbols-outlined {
+      font-size: 16px;
+    }
+
+    .footer-contact-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+
+    .contact-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .contact-card:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(56, 189, 248, 0.25);
+      transform: translateY(-2px);
+    }
+
+    .contact-icon-box {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .contact-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .contact-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 0.15rem;
+    }
+
+    .contact-link, .contact-val {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-bright);
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color 0.2s ease;
+    }
+
+    .contact-link:hover {
+      color: var(--accent-cyan);
+      text-decoration: underline;
+    }
+
+    /* ==========================================
+       6. 響應式斷點
+       ========================================== */
+    @media (max-width: 1024px) {
+      .cards-section {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .footer-contact-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 720px) {
+      .cards-section {
+        grid-template-columns: 1fr;
+        max-width: 440px;
+        margin: 0 auto;
+      }
+      .footer-contact-grid {
+        grid-template-columns: 1fr;
+      }
+      .footer-top {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 向量技術 1: Canvas 深藍色星空微光粒子緩慢飄動 -->
+  <canvas id="starfield-canvas"></canvas>
+
+  <div class="app-container">
+    <!-- 頂部與 向量技術 4: SVG 線條生長動畫 -->
+    <header class="hero-header">
+      <div class="hero-badge">
+        <span class="material-symbols-outlined">explore</span>
+        <span>DEPARTMENT FEATURE SHOWCASE</span>
+      </div>
+      <div class="title-row">
+        <h1 class="hero-title">系所特色星際航線</h1>
+        <!-- 向量技術 4: 表單與啟動成功圓形打勾 SVG 動畫 -->
+        <div id="badge-wrapper">
+          <svg class="success-badge-svg" viewBox="0 0 100 100" role="img" aria-label="任務啟動成功打勾圖示">
+            <circle class="badge-circle" cx="50" cy="50" r="42" />
+            <path class="badge-check" d="M 30 52 L 44 66 L 71 36" />
+          </svg>
+        </div>
+      </div>
+      <p class="hero-desc">
+        融合實務營運、前瞻智慧與永續視野，探索未來商務發展的無限可能。
+      </p>
+      <div class="action-controls">
+        <button class="btn-replay" id="replay-badge" type="button">
+          <span class="material-symbols-outlined">replay</span>
+          重新啟動動畫
+        </button>
+      </div>
+    </header>
+
+    <!-- 向量技術 2 & 向量技術 1: 幾何裁切圖片卡片 結合 Inline SVG 極簡線條圖示 -->
+    <section class="cards-section" aria-label="系所三大核心特色">
+
+      <!-- 卡片一：營運管理 + 斜切雙層視差裁切 + SVG圖示 -->
+      <article class="interactive-card">
+        <div class="slant-crop-box">
+          <div class="slant-crop-inner">
+            <img
+              src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80"
+              alt="現代智慧物流營運與供應鏈中心"
+              class="card-img"
+            />
+          </div>
+        </div>
+        <div class="card-content">
+          <div class="icon-wrapper" aria-hidden="true">
+            <!-- Inline SVG: 營運管理 (流程節點與效率箭頭) -->
+            <svg class="card-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <rect x="3" y="3" width="6" height="6" rx="1.5" />
+              <rect x="15" y="15" width="6" height="6" rx="1.5" />
+              <path d="M9 6h4a2 2 0 0 1 2 2v7" />
+              <path d="M6 9v7a2 2 0 0 0 2 2h7" />
+              <polyline class="accent-stroke" points="14 6 17 3 21 7" />
+              <line class="accent-stroke" x1="17" y1="3" x2="17" y2="10" />
+            </svg>
+          </div>
+          <span class="card-topic">01 / OPERATIONS</span>
+          <h2 class="card-title">營運管理</h2>
+          <p class="card-text">
+            聚焦流程優化、供應鏈韌性與資源高效配置，強化實務決策與跨域協調能力。
+          </p>
+          <div class="card-tags">
+            <span class="tag">流程優化</span>
+            <span class="tag">供應鏈管理</span>
+            <span class="tag">精實營運</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 卡片二：智慧商務 + 八角鑽石切角 + SVG圖示 -->
+      <article class="interactive-card">
+        <div class="octagon-crop-box">
+          <div class="octagon-frame">
+            <div class="octagon-inner">
+              <img
+                src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80"
+                alt="大數據與智慧商業數據分析"
+                class="card-img"
+              />
+            </div>
+          </div>
+        </div>
+        <div class="card-content">
+          <div class="icon-wrapper" aria-hidden="true">
+            <!-- Inline SVG: 智慧商務 (數據視窗與連線節點) -->
+            <svg class="card-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <rect x="3" y="4" width="18" height="14" rx="2" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+              <line x1="12" y1="18" x2="12" y2="21" />
+              <polyline class="accent-stroke" points="7 13 10.5 9.5 13.5 12 17 8" />
+              <circle class="accent-stroke" cx="17" cy="8" r="1.2" />
+            </svg>
+          </div>
+          <span class="card-topic">02 / SMART COMMERCE</span>
+          <h2 class="card-title">智慧商務</h2>
+          <p class="card-text">
+            整合大數據分析、人工智慧與數位轉型，驅動創新的商業模式與精準決策。
+          </p>
+          <div class="card-tags">
+            <span class="tag">AI 應用</span>
+            <span class="tag">數據分析</span>
+            <span class="tag">數位轉型</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 卡片三：永續創新 + 星際透視斜切 + SVG圖示 -->
+      <article class="interactive-card">
+        <div class="poly-crop-box">
+          <div class="poly-crop-inner">
+            <img
+              src="https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=800&q=80"
+              alt="綠能與永續發展創新科技"
+              class="card-img"
+            />
+          </div>
+        </div>
+        <div class="card-content">
+          <div class="icon-wrapper" aria-hidden="true">
+            <!-- Inline SVG: 永續創新 (循環路徑與新綠萌芽) -->
+            <svg class="card-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 21a9 9 0 1 1 8.48-12" />
+              <polyline points="21 5 20.5 9.2 16.3 8.7" />
+              <path class="accent-stroke" d="M12 16v-5" />
+              <path class="accent-stroke" d="M12 12c0-2.8 2.2-5 5-5 0 2.8-2.2 5-5 5Z" />
+              <path class="accent-stroke" d="M12 14c-2.2 0-4-1.8-4-4 2.2 0 4 1.8 4 4Z" />
+            </svg>
+          </div>
+          <span class="card-topic">03 / SUSTAINABILITY</span>
+          <h2 class="card-title">永續創新</h2>
+          <p class="card-text">
+            深耕 ESG 策略、綠色供應鏈與社會創新，培育具備地球永續視野的管理英才。
+          </p>
+          <div class="card-tags">
+            <span class="tag">ESG 治理</span>
+            <span class="tag">循環經濟</span>
+            <span class="tag">綠色創新</span>
+          </div>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- 向量技術 3: 系所聯絡資訊列 (Material Symbols 整合) -->
+    <footer class="dept-footer-bar" aria-label="系所聯絡資訊與導航">
+      <div class="footer-top">
+        <div class="footer-identity">
+          <span class="material-symbols-outlined">school</span>
+          <span class="footer-name">智慧商務與營運管理學系</span>
+        </div>
+        <div class="badge-info">
+          <span class="material-symbols-outlined">schedule</span>
+          <span>系辦開放時間：週一至週五 08:30 – 17:00</span>
+        </div>
+      </div>
+
+      <div class="footer-contact-grid">
+        <div class="contact-card">
+          <div class="contact-icon-box" aria-hidden="true">
+            <span class="material-symbols-outlined">call</span>
+          </div>
+          <div class="contact-info">
+            <span class="contact-label">聯絡電話</span>
+            <a href="tel:+886-3-8900000" class="contact-link">(03) 890-0000 #3101</a>
+          </div>
+        </div>
+
+        <div class="contact-card">
+          <div class="contact-icon-box" aria-hidden="true">
+            <span class="material-symbols-outlined">mail</span>
+          </div>
+          <div class="contact-info">
+            <span class="contact-label">電子信箱</span>
+            <a href="mailto:sbom@university.edu.tw" class="contact-link">sbom@university.edu.tw</a>
+          </div>
+        </div>
+
+        <div class="contact-card">
+          <div class="contact-icon-box" aria-hidden="true">
+            <span class="material-symbols-outlined">location_on</span>
+          </div>
+          <div class="contact-info">
+            <span class="contact-label">系所位置</span>
+            <span class="contact-val">管理學院大樓 B308 室</span>
+          </div>
+        </div>
+
+        <div class="contact-card">
+          <div class="contact-icon-box" aria-hidden="true">
+            <span class="material-symbols-outlined">rocket_launch</span>
+          </div>
+          <div class="contact-info">
+            <span class="contact-label">官網與社群</span>
+            <a href="#explore" class="contact-link">探索更多學程資訊</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // ==========================================
+    // 向量技術 1: Canvas 星空粒子動畫邏輯
+    // ==========================================
+    (() => {
+      const canvas = document.getElementById('starfield-canvas');
+      const ctx = canvas.getContext('2d');
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let particles = [];
+
+      const COLORS = [
+        { r: 255, g: 255, b: 255 }, // 亮白
+        { r: 186, g: 230, b: 253 }, // 淺藍
+        { r: 147, g: 197, b: 253 }, // 天空藍
+        { r: 165, g: 243, b: 252 }, // 青藍
+        { r: 253, g: 230, b: 138 }  // 微暖金
+      ];
+
+      const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
+
+      window.addEventListener('mousemove', (e) => {
+        pointer.targetX = (e.clientX / width - 0.5) * 25;
+        pointer.targetY = (e.clientY / height - 0.5) * 25;
+      });
+
+      class StarParticle {
+        constructor() {
+          this.reset(true);
+        }
+
+        reset(initial = false) {
+          this.x = Math.random() * width;
+          this.y = initial ? Math.random() * height : height + 10;
+          this.z = 0.2 + Math.random() * 0.8;
+          this.radius = (0.5 + Math.random() * 1.6) * this.z;
+
+          this.vx = (Math.random() - 0.5) * 0.15 * this.z;
+          this.vy = -(0.05 + Math.random() * 0.2) * this.z;
+
+          this.baseAlpha = 0.25 + Math.random() * 0.65 * this.z;
+          this.twinkleSpeed = 0.007 + Math.random() * 0.018;
+          this.twinklePhase = Math.random() * Math.PI * 2;
+
+          this.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+        }
+
+        update() {
+          this.x += this.vx;
+          this.y += this.vy;
+          this.twinklePhase += this.twinkleSpeed;
+
+          if (this.y < -15) {
+            this.y = height + 15;
+            this.x = Math.random() * width;
+          }
+          if (this.x < -15) this.x = width + 15;
+          if (this.x > width + 15) this.x = -15;
+        }
+
+        draw() {
+          const twinkle = Math.sin(this.twinklePhase) * 0.35 + 0.65;
+          const alpha = Math.max(0.05, Math.min(1, this.baseAlpha * twinkle));
+
+          const drawX = this.x + pointer.x * this.z;
+          const drawY = this.y + pointer.y * this.z;
+
+          const { r, g, b } = this.color;
+          const glowRadius = this.radius * 4.5;
+
+          const grad = ctx.createRadialGradient(drawX, drawY, 0, drawX, drawY, glowRadius);
+          grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${alpha})`);
+          grad.addColorStop(0.4, `rgba(${r}, ${g}, ${b}, ${alpha * 0.3})`);
+          grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+
+          ctx.beginPath();
+          ctx.fillStyle = grad;
+          ctx.arc(drawX, drawY, glowRadius, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.95})`;
+          ctx.arc(drawX, drawY, this.radius * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function initCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.scale(dpr, dpr);
+
+        const count = Math.min(160, Math.max(60, Math.floor((width * height) / 12000)));
+        particles = Array.from({ length: count }, () => new StarParticle());
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+
+        pointer.x += (pointer.targetX - pointer.x) * 0.05;
+        pointer.y += (pointer.targetY - pointer.y) * 0.05;
+
+        for (let i = 0; i < particles.length; i++) {
+          particles[i].update();
+          particles[i].draw();
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      let resizeTimer;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(initCanvas, 150);
+      });
+
+      initCanvas();
+      animate();
+    })();
+
+    // ==========================================
+    // 向量技術 4: 重新播放動畫控制
+    // ==========================================
+    const replayBtn = document.getElementById('replay-badge');
+    const badgeWrapper = document.getElementById('badge-wrapper');
+
+    replayBtn.addEventListener('click', () => {
+      const currentSvg = badgeWrapper.querySelector('svg');
+      const clonedSvg = currentSvg.cloneNode(true);
+      badgeWrapper.replaceChild(clonedSvg, currentSvg);
+    });
+  </script>
+</body>
+</html>
